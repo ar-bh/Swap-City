@@ -28,7 +28,9 @@ func _ready() -> void:
 	_main = _column(layer)
 	_main.add_child(_button("play", _play))
 	_main.add_child(_button("levels", _show_levels.bind(true)))
-	_main.add_child(_button("quit", func() -> void: get_tree().quit()))
+	# A browser tab can't be quit from inside the game.
+	if not OS.has_feature("web"):
+		_main.add_child(_button("quit", func() -> void: get_tree().quit()))
 	_levels = _column(layer)
 	_levels.visible = false
 	var names: Array = _game.get("NAMES") if _game != null else []
