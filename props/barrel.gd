@@ -25,6 +25,9 @@ func explode() -> void:
 	collision_mask = 0
 	visible = false
 	_spawn_blast(center)
+	var game := get_node_or_null("/root/Game")
+	if game != null:
+		game.call("sfx", "boom", center, 2.0)
 	for group in ["player", "enemy"]:
 		for node in get_tree().get_nodes_in_group(group):
 			var body := node as Node3D

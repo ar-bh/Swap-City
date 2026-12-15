@@ -104,6 +104,9 @@ func start() -> void:
 	# two bodies ignore each other until then instead of shoving each other aside.
 	_set_exception(true)
 
+	var game := get_node_or_null("/root/Game")
+	if game != null:
+		game.call("sfx", "swap")
 	get_tree().paused = true
 	var tween := create_tween()
 	tween.tween_method(_flash, 0.55, 0.0, freeze_time).set_ease(Tween.EASE_OUT)

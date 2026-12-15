@@ -165,6 +165,9 @@ func _lock(delta: float) -> void:
 	_bullet_flown = 0.0
 	_flying = true
 	_aim.visible = false
+	var game := get_node_or_null("/root/Game")
+	if game != null:
+		game.call("sfx", "enemy_shot", _muzzle.global_position, -2.0)
 	_show_line(_shot_line, _bullet.global_position, _bullet_dir, lock_color)
 	_phase = Phase.FIRE
 
@@ -348,6 +351,9 @@ func die(direction: Vector3 = Vector3.ZERO) -> void:
 		return
 	_dead = true
 	remove_from_group("enemy")
+	var game := get_node_or_null("/root/Game")
+	if game != null:
+		game.call("sfx", "pop", global_position)
 	_flying = false
 	_aim.visible = false
 	_shot_line.visible = false

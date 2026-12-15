@@ -157,6 +157,8 @@ func die(direction: Vector3 = Vector3.ZERO) -> void:
 	var game := get_node_or_null("/root/Game")
 	if game != null and game.get("level_clear") == true:
 		return
+	if game != null:
+		game.call("sfx", "death")
 	_dying = true
 	velocity = Vector3.ZERO
 	_shot_flying = false
@@ -308,11 +310,16 @@ func _shoot() -> void:
 	# One shot in the air at a time, so a double click can't waste ammo.
 	if _shot_flying:
 		return
+	var game := get_node_or_null("/root/Game")
 	if shots_left == 0:
 		_empty_flash = 0.35
+		if game != null:
+			game.call("sfx", "empty")
 		return
 	if shots_left > 0:
 		shots_left -= 1
+	if game != null:
+		game.call("sfx", "shoot")
 	var aim := _camera_hit()
 	var from := _muzzle.global_position
 	var travel := aim - from

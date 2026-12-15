@@ -208,13 +208,13 @@ script = ExtResource("1_platform")
 # Kenney prototype textures, world-space triplanar so tiles line up across boxes.
 #   name: (colour/texture, uid, tint, metres per tile)
 MATS = {
-    "Wall": ("Light/texture_02.png", "uid://d2yq3j7d3qh48", (1.12, 1.12, 1.14), 4.0),
-    "Ceiling": ("Light/texture_02.png", "uid://d2yq3j7d3qh48", (1.2, 1.2, 1.22), 4.0),
+    "Wall": ("Light/texture_02.png", "uid://d2yq3j7d3qh48", (0.96, 0.96, 0.98), 4.0),
+    "Ceiling": ("Light/texture_02.png", "uid://d2yq3j7d3qh48", (1.0, 1.0, 1.0), 4.0),
     "Floor": ("Dark/texture_08.png", "uid://cjv4moqrrkm5", (1.25, 1.27, 1.32), 4.0),
     "Block": ("Dark/texture_02.png", "uid://73h1vdyddpt6", (0.75, 0.75, 0.8), 2.0),
-    "Cover": ("Light/texture_08.png", "uid://b6b2l4pnw1156", (1.15, 1.15, 1.18), 2.0),
-    "Roof": ("Light/texture_08.png", "uid://b6b2l4pnw1156", (0.95, 0.95, 0.98), 4.0),
-    "Facade": ("Light/texture_12.png", "uid://cwikwoe0altdv", (1.05, 1.05, 1.1), 4.0),
+    "Cover": ("Light/texture_08.png", "uid://b6b2l4pnw1156", (0.92, 0.92, 0.95), 2.0),
+    "Roof": ("Dark/texture_08.png", "uid://cjv4moqrrkm5", (1.7, 1.72, 1.78), 4.0),
+    "Facade": ("Light/texture_12.png", "uid://cwikwoe0altdv", (0.92, 0.92, 0.96), 4.0),
 }
 # Rooms are laid out below at a compact scale and stretched by these factors when
 # written, so the spaces are roomier. Furniture-sized pieces keep their size.

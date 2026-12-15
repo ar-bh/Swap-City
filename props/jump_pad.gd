@@ -17,6 +17,9 @@ func _on_body_entered(body: Node3D) -> void:
 		return
 	var character := body as CharacterBody3D
 	character.velocity.y = launch_speed
+	var game := get_node_or_null("/root/Game")
+	if game != null:
+		game.call("sfx", "boing")
 	if _glow != null:
 		_glow.scale = Vector3(1.6, 1.0, 1.6)
 		var tween := create_tween()

@@ -1,7 +1,7 @@
 extends Node
 
 ## Autoload "Game": level order, unlock progress, the in-level HUD and level transitions.
-## Keys in a level: R restart, Tab back to the menu.
+## Keys in a level: Esc pause menu, R restart, Tab back to the menu.
 
 const MENU := "res://menu/menu.tscn"
 const LEVELS: Array[String] = [
@@ -43,11 +43,18 @@ var _deaths := 0
 var _died := false
 var _level_time := 0.0
 var _nudged := false
+## Set when leaving a level through "levels", so the menu opens on the level list.
+var open_levels := false
+var _pause: CanvasLayer
+var _sounds := {}
+var _voices: Array[AudioStreamPlayer] = []
+var _next_voice := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_progress()
 	_build_hud()
+	_load_sounds()
 
 func _process(delta: float) -> void:
 	_fps.text = "%d FPS" % Engine.get_frames_per_second()
@@ -72,6 +79,35 @@ func _process(delta: float) -> void:
 	if not level_clear and left == 0:
 		_clear()
 
+## Plays one of the sounds in res://audio. With a position, it gets quieter with distance
+## from the camera so far-off enemy shots don't drown out your own.
+func sfx(sound: String, at: Variant = null, volume_db: float = 0.0) -> void:
+	var stream: AudioStream = _sounds.get(sound)
+	if stream == null or _voices.is_empty():
+		return
+	# Everything sits well under the music/system level; individual calls adjust from here.
+	var db := volume_db - 8.0
+	var cam := get_viewport().get_camera_3d()
+	if at is Vector3 and cam != null:
+		db -= clampf(cam.global_position.distance_to(at) * 0.35, 0.0, 20.0)
+	var voice := _voices[_next_voice]
+	_next_voice = (_next_voice + 1) % _voices.size()
+	voice.stream = stream
+	voice.volume_db = db
+	voice.pitch_scale = randf_range(0.97, 1.03)
+	voice.play()
+
+func _load_sounds() -> void:
+	for sound in ["shoot", "empty", "swap", "enemy_shot", "pop", "death", "boom", "boing", "clear", "tick", "click"]:
+		var stream := load("res://audio/%s.wav" % sound) as AudioStream
+		if stream != null:
+			_sounds[sound] = stream
+	for i in 10:
+		var voice := AudioStreamPlayer.new()
+		voice.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(voice)
+		_voices.append(voice)
+
 func alive_enemies() -> int:
 	var count := 0
 	for node in get_tree().get_nodes_in_group("enemy"):
@@ -91,7 +127,8 @@ func play(index: int) -> void:
 	_reset_time()
 	get_tree().change_scene_to_file(LEVELS[index])
 
-func to_menu() -> void:
+func to_menu(show_levels: bool = false) -> void:
+	open_levels = show_levels
 	_reset_time()
 	get_tree().change_scene_to_file(MENU)
 
@@ -108,13 +145,34 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo or level_index() < 0:
 		return
+	if key.physical_keycode == KEY_ESCAPE:
+		if _pause.visible:
+			resume()
+		elif not get_tree().paused and not level_clear:
+			_open_pause()
+		get_viewport().set_input_as_handled()
+		return
+	if _pause.visible:
+		return
 	match key.physical_keycode:
 		KEY_R:
 			restart()
 		KEY_TAB:
 			to_menu()
 
+func resume() -> void:
+	_pause.visible = false
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _open_pause() -> void:
+	_pause.visible = true
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
 func _reset_time() -> void:
+	if _pause != null:
+		_pause.visible = false
 	_seq += 1
 	level_clear = false
 	Engine.time_scale = 1.0
@@ -174,6 +232,7 @@ func _clear() -> void:
 		finished_all = true
 	_save_progress()
 	_punch("clear", CLEAR_PAUSE - 0.2, 40)
+	sfx("clear")
 	_after(CLEAR_PAUSE, func() -> void:
 		if id != _seq:
 			return
@@ -250,6 +309,47 @@ func _build_hud() -> void:
 	_big.modulate.a = 0.0
 	for node: CanvasItem in [_ammo, _note, _big, _tip]:
 		node.visible = false
+	_build_pause()
+
+func _build_pause() -> void:
+	_pause = CanvasLayer.new()
+	_pause.layer = 20
+	_pause.visible = false
+	add_child(_pause)
+	var wash := ColorRect.new()
+	wash.color = Color(1, 1, 1, 0.82)
+	wash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pause.add_child(wash)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	box.anchor_top = 0.5
+	box.anchor_bottom = 0.5
+	box.offset_left = 72
+	box.offset_top = -130
+	box.offset_bottom = 130
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_pause.add_child(box)
+	box.add_child(_pause_button("resume", resume))
+	box.add_child(_pause_button("restart", restart))
+	box.add_child(_pause_button("levels", to_menu.bind(true)))
+	box.add_child(_pause_button("main menu", to_menu.bind(false)))
+
+func _pause_button(label: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = label
+	button.flat = true
+	button.focus_mode = Control.FOCUS_NONE
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.add_theme_font_size_override("font_size", 30)
+	var ink := Color(0.1, 0.1, 0.12, 1.0)
+	for state in ["font_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(state, ink)
+	button.add_theme_color_override("font_hover_color", Color(0.25, 0.65, 1.0, 1.0))
+	button.pressed.connect(func() -> void:
+		sfx("click")
+		action.call())
+	button.mouse_entered.connect(func() -> void: sfx("tick"))
+	return button
 
 func _label(font_size: int, align: HorizontalAlignment) -> Label:
 	var label := Label.new()

@@ -8,7 +8,7 @@
 [ext_resource type="Texture2D" uid="uid://cjv4moqrrkm5" path="res://assets/kenney_prototype-textures/PNG/Dark/texture_08.png" id="t2_Floor"]
 [ext_resource type="Texture2D" uid="uid://73h1vdyddpt6" path="res://assets/kenney_prototype-textures/PNG/Dark/texture_02.png" id="t3_Block"]
 [ext_resource type="Texture2D" uid="uid://b6b2l4pnw1156" path="res://assets/kenney_prototype-textures/PNG/Light/texture_08.png" id="t4_Cover"]
-[ext_resource type="Texture2D" uid="uid://b6b2l4pnw1156" path="res://assets/kenney_prototype-textures/PNG/Light/texture_08.png" id="t5_Roof"]
+[ext_resource type="Texture2D" uid="uid://cjv4moqrrkm5" path="res://assets/kenney_prototype-textures/PNG/Dark/texture_08.png" id="t5_Roof"]
 [ext_resource type="Texture2D" uid="uid://cwikwoe0altdv" path="res://assets/kenney_prototype-textures/PNG/Light/texture_12.png" id="t6_Facade"]
 
 [sub_resource type="Environment" id="Environment_level"]
@@ -20,7 +20,7 @@ ambient_light_energy = 0.6
 tonemap_mode = 2
 
 [sub_resource type="StandardMaterial3D" id="Mat_Wall"]
-albedo_color = Color(1.12, 1.12, 1.14, 1)
+albedo_color = Color(0.96, 0.96, 0.98, 1)
 albedo_texture = ExtResource("t0_Wall")
 uv1_scale = Vector3(0.25, 0.25, 0.25)
 uv1_triplanar = true
@@ -28,7 +28,7 @@ uv1_world_triplanar = true
 texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="Mat_Ceiling"]
-albedo_color = Color(1.2, 1.2, 1.22, 1)
+albedo_color = Color(1, 1, 1, 1)
 albedo_texture = ExtResource("t1_Ceiling")
 uv1_scale = Vector3(0.25, 0.25, 0.25)
 uv1_triplanar = true
@@ -52,7 +52,7 @@ uv1_world_triplanar = true
 texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="Mat_Cover"]
-albedo_color = Color(1.15, 1.15, 1.18, 1)
+albedo_color = Color(0.92, 0.92, 0.95, 1)
 albedo_texture = ExtResource("t4_Cover")
 uv1_scale = Vector3(0.5, 0.5, 0.5)
 uv1_triplanar = true
@@ -60,7 +60,7 @@ uv1_world_triplanar = true
 texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="Mat_Roof"]
-albedo_color = Color(0.95, 0.95, 0.98, 1)
+albedo_color = Color(1.7, 1.72, 1.78, 1)
 albedo_texture = ExtResource("t5_Roof")
 uv1_scale = Vector3(0.25, 0.25, 0.25)
 uv1_triplanar = true
@@ -68,7 +68,7 @@ uv1_world_triplanar = true
 texture_filter = 5
 
 [sub_resource type="StandardMaterial3D" id="Mat_Facade"]
-albedo_color = Color(1.05, 1.05, 1.1, 1)
+albedo_color = Color(0.92, 0.92, 0.96, 1)
 albedo_texture = ExtResource("t6_Facade")
 uv1_scale = Vector3(0.25, 0.25, 0.25)
 uv1_triplanar = true
