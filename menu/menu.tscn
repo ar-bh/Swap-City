@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://menu/menu.gd" id="1_menu"]
+[ext_resource type="PackedScene" uid="uid://cvyldsub7hws1" path="res://dance/dance.tscn" id="2_dance"]
+
+[node name="Menu" type="Node3D"]
+script = ExtResource("1_menu")
+
+[node name="Dance" parent="." instance=ExtResource("2_dance")]

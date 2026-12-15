@@ -1,0 +1,208 @@
+extends Node3D
+
+## Title screen. Levels are floors on an elevator panel; you unlock the next floor by
+## clearing the one before it. The dance scene plays behind it.
+
+const BLUE := Color(0.25, 0.65, 1.0, 1.0)
+const STEEL := Color(0.16, 0.17, 0.2, 0.96)
+const LED := Color(1.0, 0.42, 0.18, 1.0)
+
+var _game: Node
+var _display: Label
+var _display_name: Label
+var _buttons: Array[Button] = []
+var _starting := false
+
+func _ready() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_game = get_node_or_null("/root/Game")
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(root)
+	_build_title(root)
+	_build_panel(root)
+	_build_footer(root)
+	_show_floor(_highest_open())
+
+func _unlocked() -> int:
+	return int(_game.get("unlocked")) if _game != null else 1
+
+func _highest_open() -> int:
+	return _unlocked() - 1
+
+func _build_title(root: Control) -> void:
+	var box := VBoxContainer.new()
+	box.position = Vector2(56, 48)
+	box.add_theme_constant_override("separation", -26)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(box)
+	for word in ["SWAP", "CITY"]:
+		box.add_child(_text(word, 116, Color.WHITE, 14, Color(0.08, 0.08, 0.1)))
+	var tag := "shoot someone. take their place."
+	if _game != null and _game.get("finished_all") == true:
+		tag = "every floor cleared. go again?"
+	var tagline := _text(tag, 22, Color(0.08, 0.08, 0.1), 6, Color(1, 1, 1, 0.85))
+	box.add_child(_spacer(30))
+	box.add_child(tagline)
+
+func _build_panel(root: Control) -> void:
+	var panel := PanelContainer.new()
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = STEEL
+	frame.set_corner_radius_all(22)
+	frame.set_border_width_all(4)
+	frame.border_color = Color(0.55, 0.57, 0.62, 1.0)
+	frame.set_content_margin_all(22)
+	frame.shadow_color = Color(0, 0, 0, 0.35)
+	frame.shadow_size = 18
+	panel.add_theme_stylebox_override("panel", frame)
+	panel.anchor_left = 1.0
+	panel.anchor_right = 1.0
+	panel.anchor_top = 0.5
+	panel.anchor_bottom = 0.5
+	panel.offset_left = -360
+	panel.offset_right = -56
+	panel.offset_top = -320
+	panel.offset_bottom = 320
+	root.add_child(panel)
+
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	panel.add_child(column)
+
+	# The floor display above the buttons, like the one in a real lift.
+	var screen := PanelContainer.new()
+	var glass := StyleBoxFlat.new()
+	glass.bg_color = Color(0.03, 0.02, 0.02, 1)
+	glass.set_corner_radius_all(8)
+	glass.set_content_margin_all(10)
+	screen.add_theme_stylebox_override("panel", glass)
+	column.add_child(screen)
+	var readout := VBoxContainer.new()
+	readout.add_theme_constant_override("separation", -6)
+	screen.add_child(readout)
+	_display = _text("1", 44, LED, 0, Color.BLACK)
+	_display.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_display_name = _text("", 18, LED.darkened(0.25), 0, Color.BLACK)
+	_display_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	readout.add_child(_display)
+	readout.add_child(_display_name)
+	column.add_child(_spacer(6))
+
+	var names: Array = _game.get("NAMES") if _game != null else []
+	var count := names.size()
+	_buttons.resize(count)
+	# Top floor first, like a real panel.
+	for i in range(count - 1, -1, -1):
+		column.add_child(_floor_row(i, str(names[i])))
+
+func _floor_row(index: int, level_name: String) -> Control:
+	var open: bool = index < _unlocked()
+	var cleared: bool = index < _unlocked() - 1 or (_game != null and _game.get("finished_all") == true)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	var button := Button.new()
+	button.text = str(index + 1)
+	button.custom_minimum_size = Vector2(54, 54)
+	button.focus_mode = Control.FOCUS_NONE
+	button.disabled = not open
+	button.add_theme_font_size_override("font_size", 22)
+	button.add_theme_color_override("font_color", Color(0.85, 0.87, 0.9))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_disabled_color", Color(0.35, 0.36, 0.4))
+	button.add_theme_stylebox_override("normal", _ring(Color(0.24, 0.25, 0.29), Color(0.6, 0.62, 0.68)))
+	button.add_theme_stylebox_override("hover", _ring(Color(0.24, 0.25, 0.29), BLUE))
+	button.add_theme_stylebox_override("pressed", _ring(BLUE.darkened(0.3), BLUE.lightened(0.3)))
+	button.add_theme_stylebox_override("disabled", _ring(Color(0.13, 0.13, 0.15), Color(0.22, 0.22, 0.25)))
+	button.pressed.connect(_choose.bind(index))
+	button.mouse_entered.connect(_show_floor.bind(index))
+	_buttons[index] = button
+	row.add_child(button)
+	var label_text := level_name if open else "locked"
+	var color := Color(0.9, 0.91, 0.94) if open else Color(0.4, 0.41, 0.45)
+	var label := _text(label_text, 22, color, 0, Color.BLACK)
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(label)
+	if cleared:
+		var done := _text("cleared", 14, BLUE, 0, Color.BLACK)
+		done.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(done)
+	return row
+
+func _build_footer(root: Control) -> void:
+	var help := _text("click   swap        R   restart        Tab   back here        Shift   first person", 15,
+		Color(0.08, 0.08, 0.1, 0.8), 5, Color(1, 1, 1, 0.8))
+	help.anchor_top = 1.0
+	help.anchor_bottom = 1.0
+	help.offset_left = 56
+	help.offset_top = -48
+	root.add_child(help)
+	var reset := Button.new()
+	reset.text = "reset progress"
+	reset.flat = true
+	reset.focus_mode = Control.FOCUS_NONE
+	reset.add_theme_font_size_override("font_size", 14)
+	reset.add_theme_color_override("font_color", Color(0.3, 0.3, 0.34))
+	reset.anchor_top = 1.0
+	reset.anchor_bottom = 1.0
+	reset.offset_left = 50
+	reset.offset_right = 190
+	reset.offset_top = -86
+	reset.offset_bottom = -58
+	reset.pressed.connect(func() -> void:
+		if _game != null:
+			_game.call("reset_progress")
+		get_tree().reload_current_scene())
+	root.add_child(reset)
+
+func _show_floor(index: int) -> void:
+	if _display == null or index < 0:
+		return
+	var names: Array = _game.get("NAMES") if _game != null else []
+	_display.text = str(index + 1)
+	if index < _unlocked() and index < names.size():
+		_display_name.text = str(names[index]).to_upper()
+	else:
+		_display_name.text = "LOCKED"
+
+func _choose(index: int) -> void:
+	if _starting or _game == null:
+		return
+	_starting = true
+	_show_floor(index)
+	# The button stays lit for a moment before the doors "open".
+	var button := _buttons[index]
+	button.add_theme_stylebox_override("normal", _ring(BLUE.darkened(0.2), BLUE.lightened(0.4)))
+	button.add_theme_stylebox_override("hover", _ring(BLUE.darkened(0.2), BLUE.lightened(0.4)))
+	get_tree().create_timer(0.35).timeout.connect(func() -> void:
+		_game.call("play", index))
+
+func _ring(fill: Color, edge: Color) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.set_corner_radius_all(27)
+	box.set_border_width_all(3)
+	box.border_color = edge
+	box.anti_aliasing = true
+	return box
+
+func _text(value: String, size: int, color: Color, outline: int, outline_color: Color) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var settings := LabelSettings.new()
+	settings.font_size = size
+	settings.font_color = color
+	settings.outline_size = outline
+	settings.outline_color = outline_color
+	label.label_settings = settings
+	return label
+
+func _spacer(height: float) -> Control:
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, height)
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return gap

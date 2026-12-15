@@ -1,0 +1,42 @@
+[gd_scene format=3 uid="uid://cvyldsub7hws1"]
+
+[ext_resource type="Script" uid="uid://b0aj51xcxh48t" path="res://dance/dance.gd" id="1_dance"]
+[ext_resource type="PackedScene" uid="uid://uhemq6uhi44u" path="res://player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" uid="uid://dl7gkph30ac5c" path="res://assets/Tut Hip Hop Dance.fbx" id="3_clip"]
+
+[sub_resource type="Environment" id="Environment_dance"]
+background_mode = 1
+background_color = Color(0.62, 0.7, 0.78, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_energy = 0.85
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor"]
+albedo_color = Color(0.45, 0.48, 0.52, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_floor"]
+material = SubResource("StandardMaterial3D_floor")
+size = Vector2(30, 30)
+
+[node name="Dance" type="Node3D" unique_id=348734634]
+script = ExtResource("1_dance")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=383601758]
+environment = SubResource("Environment_dance")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=326558490]
+transform = Transform3D(0.87758255, -0.34391883, 0.334019, 0, 0.6967067, 0.7173561, -0.47942555, -0.6295392, 0.61141765, 0, 0, 0)
+light_energy = 1.2
+
+[node name="Floor" type="MeshInstance3D" parent="." unique_id=2037911523]
+mesh = SubResource("PlaneMesh_floor")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1769142798]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 2.1, 6.2)
+current = true
+fov = 42.0
+
+[node name="Player" parent="." unique_id=1356007278 instance=ExtResource("2_player")]
+
+[node name="Clip" parent="." unique_id=1232051120 instance=ExtResource("3_clip")]
+visible = false

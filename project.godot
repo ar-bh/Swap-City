@@ -11,9 +11,13 @@ config_version=5
 [application]
 
 config/name="swapcity"
-run/main_scene="res://levels/superhot_arena.tscn"
+run/main_scene="res://menu/menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
+
+[autoload]
+
+Game="*res://game/game.gd"
 
 [display]
 
@@ -27,6 +31,10 @@ enabled=PackedStringArray("res://addons/godot_super-wakatime/plugin.cfg")
 [global_group]
 
 player=""
+
+[gui]
+
+theme/custom="res://game/ui_theme.tres"
 
 [input]
 

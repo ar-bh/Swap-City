@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://props/barrel.gd" id="1_barrel"]
+[ext_resource type="Texture2D" uid="uid://kt7oii8mfhoc" path="res://assets/kenney_prototype-textures/PNG/Red/texture_08.png" id="2_tex"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_barrel"]
+height = 2.2
+radius = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Mat_Barrel"]
+albedo_texture = ExtResource("2_tex")
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+texture_filter = 5
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_barrel"]
+material = SubResource("Mat_Barrel")
+top_radius = 0.85
+bottom_radius = 0.85
+height = 2.2
+
+[sub_resource type="StandardMaterial3D" id="Mat_Stripe"]
+shading_mode = 0
+albedo_color = Color(1, 0.86, 0.25, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_stripe"]
+material = SubResource("Mat_Stripe")
+top_radius = 0.88
+bottom_radius = 0.88
+height = 0.28
+
+[node name="Barrel" type="StaticBody3D" groups=["barrel"]]
+script = ExtResource("1_barrel")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+shape = SubResource("CylinderShape3D_barrel")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("CylinderMesh_barrel")
+
+[node name="StripeTop" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+mesh = SubResource("CylinderMesh_stripe")
+
+[node name="StripeLow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+mesh = SubResource("CylinderMesh_stripe")

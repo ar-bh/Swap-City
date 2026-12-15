@@ -28,16 +28,10 @@ extends CharacterBody3D
 @export var max_pitch := 40.0
 
 @export_group("Shot")
-@export var shot_range := 80.0
 @export var bullet_speed := 180.0
 @export var tracer_time := 0.45
 @export var bullet_color := Color(0.3647, 0.9059, 0.6196, 1.0)
 @export_range(0.005, 0.3, 0.005) var bullet_width := 0.075
-
-@export_group("Knockback")
-@export var knockback_speed := 42.0
-@export var knockback_up := 22.0
-@export var ragdoll_time := 2.6
 
 var _bob := 0.0
 var _bob_amount := 0.0
@@ -47,11 +41,8 @@ var _buffer := 0.0
 var _was_on_floor := true
 var _dip := 0.0
 var _dip_vel := 0.0
-var _ragdoll := false
-var _watch := false
+var _dying := false
 var _restarting := false
-var _spin := Vector3.ZERO
-var _ragdoll_left := 0.0
 var _shot_flying := false
 var _shot_from := Vector3.ZERO
 var _shot_tip := Vector3.ZERO
@@ -68,6 +59,9 @@ var _gun_rest_basis := Basis.IDENTITY
 var _gun_rest_scale := Vector3.ONE
 var _camera_near_rest := 0.05
 var _body_meshes: Array[GeometryInstance3D] = []
+var _dot_verts: PackedVector3Array
+var _dot_norms: PackedVector3Array
+var _dot_indices: PackedInt32Array
 
 # First-person pose, in the same local space as the third-person rig.
 const _FP_HAND := Vector3(-0.34, 0.12, 0.9)
@@ -75,6 +69,8 @@ const _FP_POLE := Vector3(-0.8, -0.2, 0.4)
 const _FP_LEFT_HAND := Vector3(0.9, -1.0, -0.35)
 const _FP_EYE := Vector3(0.0, 0.66, 0.0)
 const _FP_GUN_SCALE := 0.8
+const _WindScatter: GDScript = preload("res://fx/wind_scatter.gd")
+const _Dots := preload("res://fx/dots.gd")
 
 @onready var _model: Node3D = $Blob
 @onready var _arm_aim: Node3D = %ArmAim
@@ -92,8 +88,24 @@ const _FP_GUN_SCALE := 0.8
 @onready var _gun_mount: Node3D = %GunMount
 @onready var _arm_pole: Marker3D = %ArmAim/RightArmPole
 @onready var _gun_model: Node3D = %GunMount/SpaceGun
+@onready var _crosshair: Control = get_node_or_null("CanvasLayer/TextureRect") as Control
+
+## Crosshair turns blue over anything you can swap with, orange over things that react
+## to being shot (kegs), and stays white otherwise.
+const AIM_SWAP_COLOR := Color(0.25, 0.65, 1.0, 1.0)
+const AIM_SHOOT_COLOR := Color(1.0, 0.55, 0.15, 1.0)
+const EMPTY_COLOR := Color(1.0, 0.2, 0.15, 1.0)
+
+## Shots for this level, read from the level root's `shots`. -1 means unlimited.
+var shots_total := -1
+var shots_left := -1
+var _empty_flash := 0.0
 
 func _ready() -> void:
+	if owner != null and owner.get("shots") is int:
+		shots_total = owner.get("shots")
+		shots_left = shots_total
+	(load("res://fx/fast_tubes.gd") as GDScript).call("convert_all", _model)
 	_model_rest_y = _model.position.y
 	_model.rotation.y = _face_yaw()
 	_spring_arm.add_excluded_object(get_rid())
@@ -110,9 +122,15 @@ func _ready() -> void:
 	_gun_rest_scale = _gun_model.scale
 	_camera_near_rest = _camera.near
 	_collect_body_meshes(_model)
+	_cache_dot()
+	var beam := StandardMaterial3D.new()
+	beam.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	beam.albedo_color = bullet_color
+	_tracer.material_override = beam
+	_tracer.scale = Vector3.ONE
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _ragdoll:
+	if _dying:
 		return
 	if event is InputEventKey:
 		var key := event as InputEventKey
@@ -132,39 +150,32 @@ func _unhandled_input(event: InputEvent) -> void:
 		var pitch := _camera_pitch.rotation.x - motion.relative.y * mouse_sensitivity
 		_camera_pitch.rotation.x = clampf(pitch, deg_to_rad(min_pitch), deg_to_rad(max_pitch))
 
-func launch(direction: Vector3, hold_camera: bool = false) -> void:
-	if _ragdoll:
+func die(direction: Vector3 = Vector3.ZERO) -> void:
+	if _dying:
 		return
-	_ragdoll = true
-	_watch = hold_camera
-	var flat := Vector3(direction.x, 0.0, direction.z)
-	if flat.length_squared() < 0.0001:
-		flat = -global_basis.z
-		flat.y = 0.0
-	flat = flat.normalized()
-	velocity = flat * knockback_speed + Vector3.UP * knockback_up
-	_spin = Vector3(randf_range(-2.5, 2.5), randf_range(-2.0, 2.0), randf_range(-2.5, 2.5))
-	_ragdoll_left = ragdoll_time
-	_go_limp(flat)
-	if not hold_camera:
+	# Once the level is cleared, stray bullets and blasts can't take it away.
+	var game := get_node_or_null("/root/Game")
+	if game != null and game.get("level_clear") == true:
 		return
-	var held := _camera.global_transform
-	_camera.reparent(get_tree().current_scene)
-	_camera.global_transform = held
-
-func _go_limp(direction: Vector3) -> void:
-	var legs := get_node_or_null("Blob/Skeleton/Legs") as Node
-	if legs != null and legs.has_method("ragdoll"):
-		legs.call("ragdoll", direction)
-	var arms := get_node_or_null("Blob/Skeleton/Arms") as Node
-	if arms != null and arms.has_method("ragdoll"):
-		arms.call("ragdoll", direction)
+	_dying = true
+	velocity = Vector3.ZERO
+	_shot_flying = false
+	_tracer.visible = false
+	collision_layer = 0
+	var layer := get_node_or_null("CanvasLayer")
+	if layer != null:
+		layer.visible = false
+	var burst: Node3D = _WindScatter.new() as Node3D
+	get_tree().current_scene.add_child(burst)
+	burst.call("blow", _model, _restart_level, direction)
 
 func _physics_process(delta: float) -> void:
-	if _shot_flying:
+	if _shot_flying and not _dying:
 		_advance_shot(delta)
-	if _ragdoll:
-		_ragdoll_step(delta)
+	if _dying:
+		return
+	if global_position.y < -40.0:
+		die()
 		return
 	if is_on_floor():
 		_coyote = coyote_time
@@ -206,6 +217,29 @@ func _physics_process(delta: float) -> void:
 	_arm_aim.rotation.x = -_camera_pitch.rotation.x
 	_bob_body(delta, flat)
 	_update_view(delta)
+	_update_crosshair(delta)
+
+func _update_crosshair(delta: float) -> void:
+	if _crosshair == null:
+		return
+	var color := Color.WHITE
+	var from := _camera.global_position
+	var hit := _raycast(from, from + _camera.global_basis * Vector3(0.0, 0.0, -400.0))
+	if not hit.is_empty():
+		var body := hit.collider as Node
+		if body != null:
+			if swappable and body.has_method("swap_with") and body.get("swappable") == true:
+				color = AIM_SWAP_COLOR
+			elif body.has_method("hit_by_shot"):
+				color = AIM_SHOOT_COLOR
+	if _empty_flash > 0.0:
+		_empty_flash -= delta
+		color = EMPTY_COLOR
+	_crosshair.modulate = color
+	_crosshair.pivot_offset = _crosshair.size * 0.5
+	var grow := 1.0 if color == Color.WHITE else 1.4
+	var follow := 1.0 - exp(-20.0 * delta)
+	_crosshair.scale = _crosshair.scale.lerp(Vector2.ONE * grow, follow)
 
 func _face_yaw() -> float:
 	return _camera_yaw.rotation.y + PI
@@ -259,7 +293,26 @@ func _bob_body(delta: float, move: Vector3) -> void:
 	_dip += _dip_vel * delta
 	_model.position.y = _model_rest_y + absf(sin(_bob)) * _bob_amount + _dip
 
+func _cache_dot() -> void:
+	var dot := SphereMesh.new()
+	dot.radius = 1.0
+	dot.height = 2.0
+	dot.radial_segments = 10
+	dot.rings = 5
+	var arrays := dot.surface_get_arrays(0)
+	_dot_verts = arrays[Mesh.ARRAY_VERTEX]
+	_dot_norms = arrays[Mesh.ARRAY_NORMAL]
+	_dot_indices = arrays[Mesh.ARRAY_INDEX]
+
 func _shoot() -> void:
+	# One shot in the air at a time, so a double click can't waste ammo.
+	if _shot_flying:
+		return
+	if shots_left == 0:
+		_empty_flash = 0.35
+		return
+	if shots_left > 0:
+		shots_left -= 1
 	var aim := _camera_hit()
 	var from := _muzzle.global_position
 	var travel := aim - from
@@ -272,18 +325,20 @@ func _shoot() -> void:
 	_shot_from = start
 	_shot_tip = start
 	_shot_dir = direction
-	_shot_left = shot_range
+	_shot_left = from.distance_to(aim)
 	_shot_flying = true
-	var mat := _tracer.get_active_material(0) as StandardMaterial3D
-	mat.albedo_color = bullet_color
-	mat.emission_enabled = true
-	mat.emission = Color(bullet_color.r, bullet_color.g, bullet_color.b, 1.0)
-	mat.emission_energy_multiplier = 2.0
+	var beam := _tracer.material_override as StandardMaterial3D
+	beam.albedo_color = bullet_color
 	_tracer.visible = true
 	_draw_shot()
 
-func _try_swap(collider: Object, _direction: Vector3) -> void:
+func _try_swap(collider: Object, direction: Vector3) -> void:
 	var body: Node = collider as Node
+	# Barrels and other props that react to the shot instead of swapping.
+	if body != null and body.has_method("hit_by_shot"):
+		_tracer.visible = false
+		body.call("hit_by_shot", direction, self)
+		return
 	if body == null or not swappable or not body.has_method("swap_with") or body.get("swappable") != true:
 		_tracer.visible = false
 		return
@@ -291,27 +346,6 @@ func _try_swap(collider: Object, _direction: Vector3) -> void:
 	velocity = Vector3.ZERO
 	if body.get("swapping") != true:
 		_tracer.visible = false
-
-func _ragdoll_step(delta: float) -> void:
-	var falling := velocity.y
-	velocity.y -= gravity * delta
-	var axis := _spin.normalized() if _spin.length_squared() > 0.001 else Vector3.RIGHT
-	_model.rotate(axis, _spin.length() * delta)
-	move_and_slide()
-	if is_on_floor() and falling < -2.0:
-		velocity.y = -falling * 0.55
-		velocity.x *= 0.72
-		velocity.z *= 0.72
-		_spin *= 0.6
-	if _watch:
-		var focus := global_position + Vector3.UP * 1.4
-		var to_focus := focus - _camera.global_position
-		if to_focus.length_squared() > 0.001:
-			var up := Vector3.RIGHT if absf(to_focus.normalized().dot(Vector3.UP)) > 0.99 else Vector3.UP
-			_camera.look_at(focus, up)
-		_ragdoll_left -= delta
-		if _ragdoll_left <= 0.0:
-			_restart_level()
 
 func _restart_level() -> void:
 	if _restarting:
@@ -325,11 +359,32 @@ func _restart_level() -> void:
 
 func _camera_hit() -> Vector3:
 	var from := _camera.global_position
-	var to := from + _camera.global_basis * Vector3(0.0, 0.0, -shot_range)
+	var to := from + _camera.global_basis * Vector3(0.0, 0.0, -100000.0)
 	var hit := _raycast(from, to)
 	if hit.is_empty():
 		return to
 	return hit.position
+
+func _body_at(point: Vector3) -> Node:
+	var shape := SphereShape3D.new()
+	shape.radius = 0.2
+	var params := PhysicsShapeQueryParameters3D.new()
+	params.shape = shape
+	params.transform = Transform3D(Basis.IDENTITY, point)
+	params.collide_with_areas = false
+	params.collide_with_bodies = true
+	params.exclude = [get_rid()]
+	var hits := get_world_3d().direct_space_state.intersect_shape(params, 6)
+	var wall: Node = null
+	for hit in hits:
+		var body := hit.collider as Node
+		if body == null:
+			continue
+		if body is CharacterBody3D:
+			return body
+		if wall == null:
+			wall = body
+	return wall
 
 func _raycast(from: Vector3, to: Vector3) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(from, to)
@@ -365,6 +420,11 @@ func _play_burst(particles: GPUParticles3D) -> void:
 	particles.emitting = true
 
 func _advance_shot(delta: float) -> void:
+	var buried := _body_at(_shot_tip)
+	if buried != null:
+		_draw_shot()
+		_end_shot({"collider": buried, "position": _shot_tip, "normal": -_shot_dir})
+		return
 	var step := minf(bullet_speed * delta, _shot_left)
 	var next := _shot_tip + _shot_dir * step
 	var hit := _raycast(_shot_tip, next)
@@ -389,15 +449,22 @@ func _end_shot(hit: Dictionary) -> void:
 	_try_swap(hit.collider, _shot_dir)
 
 func _draw_shot() -> void:
+	if _dot_verts.is_empty():
+		_tracer.visible = false
+		return
 	var travel := _shot_tip - _shot_from
 	var length := travel.length()
-	if length < 0.02:
-		_tracer.scale = Vector3(bullet_width, 0.02, bullet_width)
-		_tracer.global_position = _shot_from
-		return
-	var dir := travel / length
-	var up := Vector3.RIGHT if absf(dir.dot(Vector3.UP)) > 0.99 else Vector3.UP
-	var side := dir.cross(up).normalized()
-	_tracer.global_position = (_shot_from + _shot_tip) * 0.5
-	_tracer.global_basis = Basis(side, dir, side.cross(dir).normalized())
-	_tracer.scale = Vector3(bullet_width, length, bullet_width)
+	var dir := _shot_dir
+	if length > 0.001:
+		dir = travel / length
+	var count := int(maxf(length, 0.42) / 0.42)
+	if count < 1:
+		count = 1
+	if count > 500:
+		count = 500
+	var spacing := 0.42
+	if count > 1:
+		spacing = length / float(count)
+	if length > 0.001:
+		spacing = minf(spacing, length / float(count))
+	_Dots.place(_tracer, _shot_from, dir, count, spacing)

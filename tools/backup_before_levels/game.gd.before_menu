@@ -1,0 +1,253 @@
+extends Node
+
+## Autoload "Game": level order, HUD (shots, enemies left) and level transitions.
+##
+## Keys: R restart level, ] next level, [ previous level.
+
+const LEVELS: Array[String] = [
+	"res://levels/level_01_elevator.tscn",
+	"res://levels/level_02_office.tscn",
+	"res://levels/level_03_warehouse.tscn",
+	"res://levels/level_04_foundry.tscn",
+	"res://levels/level_05_subway.tscn",
+	"res://levels/level_06_bar.tscn",
+	"res://levels/level_07_rooftops.tscn",
+]
+const CLEAR_PAUSE := 1.6
+
+## True from the moment the last enemy dies until the next level loads.
+var level_clear := false
+
+var _scene: Node = null
+var _scene_path := ""
+var _last_path := ""
+var _seq := 0
+var _enemies_at_start := 0
+var _hud: CanvasLayer
+var _title: Label
+var _count: Label
+var _hint: Label
+var _big: Label
+var _fps: Label
+var _note: Label
+var _pips: HBoxContainer
+var _hint_tween: Tween
+var _big_tween: Tween
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_build_hud()
+
+func _process(_delta: float) -> void:
+	_fps.text = "%d FPS" % Engine.get_frames_per_second()
+	var scene := get_tree().current_scene
+	if scene != _scene:
+		_scene = scene
+		if scene != null:
+			_setup(scene)
+	if _scene == null or _enemies_at_start == 0:
+		return
+	var left := alive_enemies()
+	_count.text = "%d / %d" % [left, _enemies_at_start]
+	_update_shots(left)
+	if not level_clear and left == 0:
+		_clear()
+
+func alive_enemies() -> int:
+	var count := 0
+	for node in get_tree().get_nodes_in_group("enemy"):
+		if node.get("_dead") != true:
+			count += 1
+	return count
+
+func level_index() -> int:
+	return LEVELS.find(_scene_path)
+
+func restart() -> void:
+	_reset_time()
+	get_tree().reload_current_scene()
+
+func go_to(index: int) -> void:
+	_reset_time()
+	if index < 0 or index >= LEVELS.size():
+		index = 0
+	get_tree().change_scene_to_file(LEVELS[index])
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	match key.physical_keycode:
+		KEY_R:
+			restart()
+		KEY_BRACKETRIGHT:
+			go_to(level_index() + 1)
+		KEY_BRACKETLEFT:
+			go_to(maxi(level_index() - 1, 0))
+
+func _reset_time() -> void:
+	_seq += 1
+	level_clear = false
+	Engine.time_scale = 1.0
+	get_tree().paused = false
+
+func _setup(scene: Node) -> void:
+	_seq += 1
+	level_clear = false
+	Engine.time_scale = 1.0
+	_scene_path = scene.scene_file_path
+	_enemies_at_start = alive_enemies()
+	_set_level_hud(_enemies_at_start > 0)
+	_note.modulate.a = 0.0
+	if _enemies_at_start == 0:
+		return
+	var level_name: String = str(scene.name)
+	if scene.get("level_name") != null:
+		level_name = str(scene.get("level_name"))
+	var index := level_index()
+	if index >= 0:
+		_title.text = "%d  %s" % [index + 1, level_name]
+	else:
+		_title.text = level_name
+	var hint: Variant = scene.get("hint")
+	_hint.text = str(hint) if hint != null else ""
+	if _scene_path != _last_path:
+		_show_hint(5.0)
+		_punch(level_name, 1.4, 56)
+	else:
+		_hint.modulate.a = 0.0
+	_last_path = _scene_path
+
+func _clear() -> void:
+	var player := get_tree().get_first_node_in_group("player")
+	if player != null and player.get("_dying") == true:
+		return
+	level_clear = true
+	var id := _seq
+	var spare: Variant = player.get("shots_left") if player != null else -1
+	_punch("Clear", CLEAR_PAUSE - 0.2, 56)
+	if spare is int and spare >= 0:
+		_hint.text = "%d shot%s to spare" % [spare, "" if spare == 1 else "s"]
+		_show_hint(CLEAR_PAUSE)
+	_after(CLEAR_PAUSE, func() -> void:
+		if id != _seq:
+			return
+		var index := level_index()
+		if index == LEVELS.size() - 1:
+			_finale()
+		else:
+			go_to(index + 1))
+
+func _finale() -> void:
+	var id := _seq
+	_punch("That's every level", 2.6, 56)
+	_after(2.8, func() -> void:
+		if id == _seq:
+			go_to(0))
+
+func _after(seconds: float, callback: Callable) -> void:
+	get_tree().create_timer(seconds, true, false, true).timeout.connect(callback)
+
+func _punch(text: String, hold: float, font_size: int) -> void:
+	_big.text = text
+	_big.label_settings.font_size = font_size
+	_big.modulate.a = 1.0
+	_big.pivot_offset = _big.size * 0.5
+	_big.scale = Vector2.ONE * 1.35
+	if _big_tween != null:
+		_big_tween.kill()
+	_big_tween = create_tween().set_ignore_time_scale(true)
+	_big_tween.tween_property(_big, "scale", Vector2.ONE, 0.12).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	_big_tween.tween_interval(maxf(hold - 0.3, 0.0))
+	_big_tween.tween_property(_big, "modulate:a", 0.0, 0.18)
+
+func _show_hint(seconds: float) -> void:
+	if _hint_tween != null:
+		_hint_tween.kill()
+	_hint.modulate.a = 1.0 if _hint.text != "" else 0.0
+	_hint_tween = create_tween().set_ignore_time_scale(true)
+	_hint_tween.tween_interval(seconds)
+	_hint_tween.tween_property(_hint, "modulate:a", 0.0, 1.0)
+
+func _build_hud() -> void:
+	_hud = CanvasLayer.new()
+	_hud.layer = 10
+	add_child(_hud)
+	_fps = _label(13, HORIZONTAL_ALIGNMENT_LEFT)
+	_fps.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 8)
+	_fps.modulate.a = 0.8
+	_title = _label(16, HORIZONTAL_ALIGNMENT_LEFT)
+	_title.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 8)
+	_title.offset_top = 26
+	_count = _label(18, HORIZONTAL_ALIGNMENT_RIGHT)
+	_count.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
+	_count.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_hint = _label(20, HORIZONTAL_ALIGNMENT_CENTER)
+	_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 70)
+	_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.custom_minimum_size = Vector2(900, 0)
+	_hint.offset_left = -450
+	_hint.offset_right = 450
+	_pips = HBoxContainer.new()
+	_pips.add_theme_constant_override("separation", 5)
+	_pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud.add_child(_pips)
+	_pips.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 28)
+	_pips.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_pips.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_pips.alignment = BoxContainer.ALIGNMENT_CENTER
+	_note = _label(18, HORIZONTAL_ALIGNMENT_CENTER)
+	_note.text = "Out of shots. R to restart"
+	_note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 56)
+	_note.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_note.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_note.modulate.a = 0.0
+	_big = _label(150, HORIZONTAL_ALIGNMENT_CENTER)
+	_big.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_big.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_big.label_settings.font_color = Color(1, 1, 1, 1)
+	_big.label_settings.outline_size = 10
+	_big.label_settings.outline_color = Color(0.1, 0.1, 0.12, 0.85)
+	_big.modulate.a = 0.0
+
+func _update_shots(enemies_left: int) -> void:
+	var player := get_tree().get_first_node_in_group("player")
+	var total: Variant = player.get("shots_total") if player != null else -1
+	var left: Variant = player.get("shots_left") if player != null else -1
+	if not (total is int) or total < 0:
+		_pips.visible = false
+		return
+	_pips.visible = true
+	while _pips.get_child_count() < total:
+		var pip := ColorRect.new()
+		pip.custom_minimum_size = Vector2(10, 18)
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_pips.add_child(pip)
+	for i in _pips.get_child_count():
+		var pip := _pips.get_child(i) as ColorRect
+		pip.visible = i < total
+		pip.color = Color(0.25, 0.65, 1.0, 1.0) if i < left else Color(0.1, 0.1, 0.12, 0.35)
+	var stuck: bool = left == 0 and enemies_left > 0 and not level_clear and player.get("_shot_flying") != true
+	_note.modulate.a = move_toward(_note.modulate.a, 1.0 if stuck else 0.0, 0.05)
+
+func _set_level_hud(on: bool) -> void:
+	_pips.visible = on
+	_note.visible = on
+	_title.visible = on
+	_count.visible = on
+	_hint.visible = on
+	_big.visible = on
+
+func _label(font_size: int, align: HorizontalAlignment) -> Label:
+	var label := Label.new()
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.horizontal_alignment = align
+	var settings := LabelSettings.new()
+	settings.font_size = font_size
+	settings.font_color = Color(0.08, 0.08, 0.1, 1)
+	settings.outline_size = 6
+	settings.outline_color = Color(1, 1, 1, 0.9)
+	label.label_settings = settings
+	_hud.add_child(label)
+	return label

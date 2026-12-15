@@ -40,6 +40,9 @@ var _right_knee_vel := Vector3.ZERO
 var _upper_len := 1.0
 var _lower_len := 1.0
 var _held_vel := Vector3.ZERO
+# How far whatever we stand on (a moving platform) has carried us so far.
+var _carry := Vector3.ZERO
+var _floor_grace := 0.0
 
 @onready var skeleton: Skeleton3D = get_parent()
 @onready var left_path: Path3D = $LeftPath
@@ -101,6 +104,16 @@ func _process(delta: float) -> void:
 	if Engine.is_editor_hint() or _body == null or _ragdoll:
 		return
 	
+	# Feet are placed in world space, so when the body rides a platform the planted
+	# feet have to ride with it or the legs stretch and keep re-stepping.
+	var on_floor := _body.is_on_floor()
+	_floor_grace = 0.15 if on_floor else _floor_grace - delta
+	var grounded := on_floor or _floor_grace > 0.0
+	if grounded:
+		var carry := _body.get_platform_velocity() * delta
+		_carry += carry
+		left_foot_target.global_position += carry
+		right_foot_target.global_position += carry
 	_place_constants(delta)
 	var left_shift := left_constant.global_position - _left_constant_pos
 	var right_shift := right_constant.global_position - _right_constant_pos
@@ -109,7 +122,7 @@ func _process(delta: float) -> void:
 	_aim_knee(left_pole, "LeftHip", left_foot_target)
 	_aim_knee(right_pole, "RightHip", right_foot_target)
 	
-	if not _body.is_on_floor():
+	if not grounded:
 		if not _airborne:
 			_begin_flop()
 		left_foot_target.global_position += left_shift
@@ -157,6 +170,8 @@ func snap_feet() -> void:
 	_right_foot_vel = Vector3.ZERO
 
 func _on_skeleton_updated() -> void:
+	if not is_inside_tree():
+		return
 	_apply_thickness()
 	_set_curve(left_path, "LeftHip", "LeftKnee", left_shoe)
 	_set_curve(right_path, "RightHip", "RightKnee", right_shoe)
@@ -329,6 +344,7 @@ func _place_constants(delta: float) -> void:
 
 func _begin_step(target: Marker3D, constant: Marker3D, hip_name: String) -> Tween:
 	var from := target.global_position
+	var start_carry := _carry
 	var travel := from.distance_to(_step_aim(constant))
 	var lift := minf(step_height * travel / distance_threshold, step_height * 1.25)
 	var duration := clampf(travel / 6.0, step_time, 0.24)
@@ -336,7 +352,7 @@ func _begin_step(target: Marker3D, constant: Marker3D, hip_name: String) -> Twee
 	tween.set_trans(Tween.TRANS_SINE)
 	tween.set_ease(Tween.EASE_IN_OUT)
 	tween.tween_method(func(t: float) -> void:
-		var pos := from.lerp(_step_aim(constant), t)
+		var pos := (from + _carry - start_carry).lerp(_step_aim(constant), t)
 		var tuck := sin(t * PI)
 		var hip := skeleton.to_global(_bone_pos(hip_name))
 		pos = pos.lerp(Vector3(hip.x, pos.y, hip.z), tuck * 0.35)
@@ -375,9 +391,10 @@ func _flop_foot(target: Marker3D, goal: Vector3, vel: Vector3, delta: float) -> 
 
 func _plant(target: Marker3D, constant: Marker3D) -> Tween:
 	var from := target.global_position
+	var start_carry := _carry
 	var tween := create_tween()
 	tween.set_ease(Tween.EASE_OUT)
 	tween.tween_method(func(t: float) -> void:
-		target.global_position = from.lerp(constant.global_position, t)
+		target.global_position = (from + _carry - start_carry).lerp(constant.global_position, t)
 	, 0.0, 1.0, land_time)
 	return tween

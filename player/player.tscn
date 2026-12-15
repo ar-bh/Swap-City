@@ -10,7 +10,7 @@
 [ext_resource type="Texture2D" uid="uid://s4ejwlxbccnr" path="res://assets/crosshair.png" id="8_rgyib"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_mn11d"]
-radius = 0.9111328
+radius = 1.2368164
 height = 3.5
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_oul6g"]
@@ -46,7 +46,7 @@ point_count = 12
 
 [sub_resource type="Curve3D" id="Curve3D_yw30f"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.32, -0.39000002, 0, 0, 0, 0, 0, 0, 0, 0.36961082, -0.6266649, 0.08309053, 0, 0, 0, 0, 0, 0, 0.41449764, -0.8472496, 0.15160172, 0, 0, 0, 0, 0, 0, 0.45466042, -1.051754, 0.20553358, 0, 0, 0, 0, 0, 0, 0.49009916, -1.2401782, 0.24488612, 0, 0, 0, 0, 0, 0, 0.52081394, -1.4125223, 0.2696593, 0, 0, 0, 0, 0, 0, 0.5468046, -1.568786, 0.2798532, 0, 0, 0, 0, 0, 0, 0.56807125, -1.7089696, 0.27546772, 0, 0, 0, 0, 0, 0, 0.5846139, -1.833073, 0.25650293, 0, 0, 0, 0, 0, 0, 0.5964325, -1.9410961, 0.2229588, 0, 0, 0, 0, 0, 0, 0.6035271, -2.033039, 0.17483534, 0, 0, 0, 0, 0, 0, 0.60589767, -2.1089017, 0.11213255),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.32, -0.39000002, 0, 0, 0, 0, 0, 0, 0, 0.37871546, -0.60387343, 0.13430715, 0, 0, 0, 0, 0, 0, 0.43102086, -0.80371726, 0.2444799, 0, 0, 0, 0, 0, 0, 0.47691613, -0.9895313, 0.33051828, 0, 0, 0, 0, 0, 0, 0.51640135, -1.1613157, 0.39242226, 0, 0, 0, 0, 0, 0, 0.5494765, -1.3190703, 0.43019184, 0, 0, 0, 0, 0, 0, 0.5761416, -1.4627953, 0.44382706, 0, 0, 0, 0, 0, 0, 0.59639657, -1.5924906, 0.43332788, 0, 0, 0, 0, 0, 0, 0.6102414, -1.7081561, 0.39869434, 0, 0, 0, 0, 0, 0, 0.6176763, -1.8097922, 0.33992636, 0, 0, 0, 0, 0, 0, 0.61870104, -1.8973984, 0.25702405, 0, 0, 0, 0, 0, 0, 0.6133157, -1.9709748, 0.14998731),
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 }
 point_count = 12
@@ -137,17 +137,12 @@ transparency = 1
 shading_mode = 0
 albedo_color = Color(1, 0.94509804, 0.6901961, 1)
 
-[sub_resource type="CylinderMesh" id="BoxMesh_tracer"]
+[sub_resource type="BoxMesh" id="BoxMesh_tracer"]
 material = SubResource("StandardMaterial3D_tracer")
-top_radius = 0.5
-bottom_radius = 0.5
-height = 1.0
-radial_segments = 16
+size = Vector3(0.035, 0.035, 1)
 
 [node name="Player" type="CharacterBody3D" unique_id=179349838 groups=["player"]]
 script = ExtResource("1_yw30f")
-tracer_time = 0.45
-bullet_width = 0.075
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1635119416]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
@@ -249,15 +244,13 @@ unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.66, -2.45, 0.02)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Blob/Skeleton/RightFootTarget" unique_id=1150340622]
-visible = false
 mesh = SubResource("PlaneMesh_mn11d")
 
 [node name="LeftFootTarget" type="Marker3D" parent="Blob/Skeleton" unique_id=2138899389]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.66, -2.45, 0.02)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.66, -2.2940116, 0.02)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Blob/Skeleton/LeftFootTarget" unique_id=1633465343]
-visible = false
 mesh = SubResource("PlaneMesh_mn11d")
 
 [node name="RightConstant" type="Marker3D" parent="Blob/Skeleton" unique_id=94045216]
@@ -265,7 +258,6 @@ unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.66, -2.45, 0.02)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Blob/Skeleton/RightConstant" unique_id=93688021]
-visible = false
 mesh = SubResource("PlaneMesh_g1dw6")
 
 [node name="LeftConstant" type="Marker3D" parent="Blob/Skeleton" unique_id=1753506543]
@@ -273,7 +265,6 @@ unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.66, -2.45, 0.02)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Blob/Skeleton/LeftConstant" unique_id=1346860386]
-visible = false
 mesh = SubResource("PlaneMesh_g1dw6")
 
 [node name="RightPole" type="Marker3D" parent="Blob/Skeleton" unique_id=153144307]
@@ -293,7 +284,7 @@ material_overlay = ExtResource("4_boad6")
 mesh = SubResource("SphereMesh_mn11d")
 
 [node name="LeftShoe" type="BoneAttachment3D" parent="Blob/Skeleton" unique_id=877240386]
-transform = Transform3D(0.96210206, -0.0016931146, 0.27268445, 0.031684533, 0.9939016, -0.105620205, -0.27084267, 0.1102573, 0.95628846, 0.66, -2.45, 0.019999951)
+transform = Transform3D(0.9569722, 0.025437757, 0.2890625, 0.057380676, 0.9598918, -0.27443597, -0.28444976, 0.2792142, 0.91713023, 0.65999997, -2.2940116, 0.02000004)
 bone_name = "LeftFoot"
 bone_idx = 8
 

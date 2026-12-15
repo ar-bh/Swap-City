@@ -1,0 +1,263 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/level.gd" id="1_level"]
+[ext_resource type="PackedScene" uid="uid://uhemq6uhi44u" path="res://player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" uid="uid://bf65gvjfnlskn" path="res://enemy/enemy.tscn" id="3_enemy"]
+[ext_resource type="Texture2D" uid="uid://d2yq3j7d3qh48" path="res://assets/kenney_prototype-textures/PNG/Light/texture_02.png" id="t0_Wall"]
+[ext_resource type="Texture2D" uid="uid://d2yq3j7d3qh48" path="res://assets/kenney_prototype-textures/PNG/Light/texture_02.png" id="t1_Ceiling"]
+[ext_resource type="Texture2D" uid="uid://cjv4moqrrkm5" path="res://assets/kenney_prototype-textures/PNG/Dark/texture_08.png" id="t2_Floor"]
+[ext_resource type="Texture2D" uid="uid://73h1vdyddpt6" path="res://assets/kenney_prototype-textures/PNG/Dark/texture_02.png" id="t3_Block"]
+[ext_resource type="Texture2D" uid="uid://b6b2l4pnw1156" path="res://assets/kenney_prototype-textures/PNG/Light/texture_08.png" id="t4_Cover"]
+[ext_resource type="Texture2D" uid="uid://b6b2l4pnw1156" path="res://assets/kenney_prototype-textures/PNG/Light/texture_08.png" id="t5_Roof"]
+[ext_resource type="Texture2D" uid="uid://cwikwoe0altdv" path="res://assets/kenney_prototype-textures/PNG/Light/texture_12.png" id="t6_Facade"]
+
+[sub_resource type="Environment" id="Environment_level"]
+background_mode = 1
+background_color = Color(0.9, 0.91, 0.93, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.92, 0.95, 1, 1)
+ambient_light_energy = 0.6
+tonemap_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="Mat_Wall"]
+albedo_color = Color(1.12, 1.12, 1.14, 1)
+albedo_texture = ExtResource("t0_Wall")
+uv1_scale = Vector3(0.25, 0.25, 0.25)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="Mat_Ceiling"]
+albedo_color = Color(1.2, 1.2, 1.22, 1)
+albedo_texture = ExtResource("t1_Ceiling")
+uv1_scale = Vector3(0.25, 0.25, 0.25)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="Mat_Floor"]
+albedo_color = Color(1.25, 1.27, 1.32, 1)
+albedo_texture = ExtResource("t2_Floor")
+uv1_scale = Vector3(0.25, 0.25, 0.25)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="Mat_Block"]
+albedo_color = Color(0.75, 0.75, 0.8, 1)
+albedo_texture = ExtResource("t3_Block")
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="Mat_Cover"]
+albedo_color = Color(1.15, 1.15, 1.18, 1)
+albedo_texture = ExtResource("t4_Cover")
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="Mat_Roof"]
+albedo_color = Color(0.95, 0.95, 0.98, 1)
+albedo_texture = ExtResource("t5_Roof")
+uv1_scale = Vector3(0.25, 0.25, 0.25)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+
+[sub_resource type="StandardMaterial3D" id="Mat_Facade"]
+albedo_color = Color(1.05, 1.05, 1.1, 1)
+albedo_texture = ExtResource("t6_Facade")
+uv1_scale = Vector3(0.25, 0.25, 0.25)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+
+[node name="Level01" type="Node3D"]
+script = ExtResource("1_level")
+level_name = "ELEVATOR"
+hint = "wait for them to shoot, then swap"
+shots = 3
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_level")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.8660254, -0.4698463, 0.1710101, 0, 0.3420201, 0.9396926, -0.5, -0.8137977, 0.2961981, 0, 12, 0)
+light_energy = 0.35
+shadow_enabled = true
+shadow_blur = 1.5
+directional_shadow_max_distance = 90.0
+
+[node name="Geometry" type="Node3D" parent="."]
+
+[node name="Floor" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+use_collision = true
+size = Vector3(45.9, 1, 59.4)
+material = SubResource("Mat_Floor")
+
+[node name="Ceiling" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.3, 0)
+cast_shadow = 0
+use_collision = true
+size = Vector3(45.9, 1, 59.4)
+material = SubResource("Mat_Ceiling")
+
+[node name="NorthWall" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.4, -30.2)
+cast_shadow = 0
+use_collision = true
+size = Vector3(47.9, 10.8, 1)
+material = SubResource("Mat_Wall")
+
+[node name="SouthWall" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.4, 30.2)
+cast_shadow = 0
+use_collision = true
+size = Vector3(47.9, 10.8, 1)
+material = SubResource("Mat_Wall")
+
+[node name="WestWall" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.45, 5.4, 0)
+cast_shadow = 0
+use_collision = true
+size = Vector3(1, 10.8, 59.4)
+material = SubResource("Mat_Wall")
+
+[node name="EastWall" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.45, 5.4, 0)
+cast_shadow = 0
+use_collision = true
+size = Vector3(1, 10.8, 59.4)
+material = SubResource("Mat_Wall")
+
+[node name="CarWall1" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.48, 4.5, 22.275)
+use_collision = true
+size = Vector3(0.81, 9, 14.85)
+material = SubResource("Mat_Cover")
+
+[node name="CarWall2" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.48, 4.5, 22.275)
+use_collision = true
+size = Vector3(0.81, 9, 14.85)
+material = SubResource("Mat_Cover")
+
+[node name="CarRoof1" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.75, 22.275)
+use_collision = true
+size = Vector3(13.77, 0.4, 14.85)
+material = SubResource("Mat_Ceiling")
+
+[node name="CarLintel1" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.9, 15.12)
+use_collision = true
+size = Vector3(13.77, 2.2, 0.81)
+material = SubResource("Mat_Block")
+
+[node name="LiftDoor1" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.2, 3.5, 29.295)
+use_collision = true
+size = Vector3(6, 7, 0.4)
+material = SubResource("Mat_Block")
+
+[node name="Bench1" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.55, 0.6, 26.325)
+use_collision = true
+size = Vector3(5, 1.2, 2.4)
+material = SubResource("Mat_Cover")
+
+[node name="LobbyRail1" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5125, 1.6, 14.85)
+use_collision = true
+size = Vector3(16.875, 3.2, 0.81)
+material = SubResource("Mat_Cover")
+
+[node name="LobbyRail2" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5125, 1.6, 14.85)
+use_collision = true
+size = Vector3(16.875, 3.2, 0.81)
+material = SubResource("Mat_Cover")
+
+[node name="Desk1" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -2.7)
+use_collision = true
+size = Vector3(16.2, 2.2, 3.24)
+material = SubResource("Mat_Block")
+
+[node name="Desk2" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.91, 1.1, -6.21)
+use_collision = true
+size = Vector3(1.62, 2.2, 8.64)
+material = SubResource("Mat_Block")
+
+[node name="Desk3" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.91, 1.1, -6.21)
+use_collision = true
+size = Vector3(1.62, 2.2, 8.64)
+material = SubResource("Mat_Block")
+
+[node name="Pillar1" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.5, 5.4, -16.2)
+use_collision = true
+size = Vector3(2, 10.8, 2)
+material = SubResource("Mat_Block")
+
+[node name="Pillar2" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.85, 5.4, -12.15)
+use_collision = true
+size = Vector3(2, 10.8, 2)
+material = SubResource("Mat_Block")
+
+[node name="Pillar3" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.15, 5.4, 5.4)
+use_collision = true
+size = Vector3(2, 10.8, 2)
+material = SubResource("Mat_Block")
+
+[node name="Pillar4" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.2, 5.4, 6.75)
+use_collision = true
+size = Vector3(2, 10.8, 2)
+material = SubResource("Mat_Block")
+
+[node name="Sofa1" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.2, 0.5, -21.6)
+use_collision = true
+size = Vector3(6, 1, 2.2)
+material = SubResource("Mat_Cover")
+
+[node name="Sofa2" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.2, 0.5, 8.1)
+use_collision = true
+size = Vector3(2.2, 1, 6)
+material = SubResource("Mat_Cover")
+
+[node name="BackPanel1" type="CSGBox3D" parent="Geometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, -29.16)
+use_collision = true
+size = Vector3(18.9, 9, 0.81)
+material = SubResource("Mat_Block")
+
+[node name="Paint" type="Node3D" parent="."]
+
+[node name="Hazards" type="Node3D" parent="."]
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="Enemies" type="Node3D" parent="."]
+
+[node name="Enemy1" parent="Enemies" instance=ExtResource("3_enemy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.05, 0, -10.8)
+
+[node name="Enemy2" parent="Enemies" instance=ExtResource("3_enemy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.45, 0, -20.25)
+
+[node name="Enemy3" parent="Enemies" instance=ExtResource("3_enemy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.55, 0, -8.1)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 22.95)

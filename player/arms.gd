@@ -64,6 +64,8 @@ func _process(_delta: float) -> void:
 	_stretch_arm("LeftShoulder", "LeftElbow", "LeftHand", left_target)
 
 func _on_skeleton_updated() -> void:
+	if not is_inside_tree():
+		return
 	_keep_glove("LeftShoulder", left_glove)
 	_keep_glove("RightShoulder", right_glove)
 	_apply_thickness()
